@@ -21,6 +21,8 @@ def adapter(monkeypatch: pytest.MonkeyPatch) -> DiscordAdapter:
     for name in (
         "DISCORD_ALLOW_BOTS",
         "DISCORD_BOTS_REQUIRE_INLINE_MENTION",
+        "DISCORD_ALLOWED_BOT_USERS",
+        "DISCORD_ALLOWED_BOT_CHANNELS",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DISCORD_ALLOW_BOTS", "mentions")
@@ -81,3 +83,32 @@ def test_string_bot_allowlists_are_supported(adapter: DiscordAdapter) -> None:
     adapter.config.extra["allowed_bot_channels"] = "222, 444"
 
     assert adapter._discord_message_admission(_message(), claim=False)[0] is True
+
+
+def test_environment_bot_allowlists_are_supported(
+    monkeypatch: pytest.MonkeyPatch,
+    adapter: DiscordAdapter,
+) -> None:
+    adapter.config.extra.pop("allowed_bot_users")
+    adapter.config.extra.pop("allowed_bot_channels")
+    monkeypatch.setenv("DISCORD_ALLOWED_BOT_USERS", "12345, 67890")
+    monkeypatch.setenv("DISCORD_ALLOWED_BOT_CHANNELS", "222, 444")
+
+    assert adapter._discord_message_admission(_message(), claim=False)[0] is True
+
+
+def test_environment_bot_allowlists_reject_other_bot(
+    monkeypatch: pytest.MonkeyPatch,
+    adapter: DiscordAdapter,
+) -> None:
+    adapter.config.extra.pop("allowed_bot_users")
+    adapter.config.extra.pop("allowed_bot_channels")
+    monkeypatch.setenv("DISCORD_ALLOWED_BOT_USERS", "12345")
+    monkeypatch.setenv("DISCORD_ALLOWED_BOT_CHANNELS", "222")
+
+    assert (
+        adapter._discord_message_admission(
+            _message(author_id=54321), claim=False
+        )[0]
+        is False
+    )

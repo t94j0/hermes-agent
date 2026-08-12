@@ -1277,6 +1277,8 @@ class DiscordAdapter(BasePlatformAdapter):
             ):
                 return False, False
             configured_bot_users = self.config.extra.get("allowed_bot_users")
+            if configured_bot_users is None:
+                configured_bot_users = os.getenv("DISCORD_ALLOWED_BOT_USERS", "")
             allowed_bot_users = {
                 str(part).strip()
                 for part in (
@@ -1289,6 +1291,10 @@ class DiscordAdapter(BasePlatformAdapter):
             if allowed_bot_users and str(message.author.id) not in allowed_bot_users:
                 return False, False
             configured_bot_channels = self.config.extra.get("allowed_bot_channels")
+            if configured_bot_channels is None:
+                configured_bot_channels = os.getenv(
+                    "DISCORD_ALLOWED_BOT_CHANNELS", ""
+                )
             allowed_bot_channels = {
                 str(part).strip()
                 for part in (
