@@ -1276,6 +1276,35 @@ class DiscordAdapter(BasePlatformAdapter):
                 and not self._self_is_raw_mentioned(message)
             ):
                 return False, False
+            configured_bot_users = self.config.extra.get("allowed_bot_users")
+            allowed_bot_users = {
+                str(part).strip()
+                for part in (
+                    configured_bot_users
+                    if isinstance(configured_bot_users, list)
+                    else str(configured_bot_users or "").split(",")
+                )
+                if str(part).strip()
+            }
+            if allowed_bot_users and str(message.author.id) not in allowed_bot_users:
+                return False, False
+            configured_bot_channels = self.config.extra.get("allowed_bot_channels")
+            allowed_bot_channels = {
+                str(part).strip()
+                for part in (
+                    configured_bot_channels
+                    if isinstance(configured_bot_channels, list)
+                    else str(configured_bot_channels or "").split(",")
+                )
+                if str(part).strip()
+            }
+            if allowed_bot_channels:
+                parent_id = self._get_parent_channel_id(message.channel)
+                channel_keys = self._discord_channel_keys(message, parent_id)
+                if "*" not in allowed_bot_channels and not (
+                    channel_keys & allowed_bot_channels
+                ):
+                    return False, False
         else:
             msg_guild = getattr(message, "guild", None)
             is_dm = isinstance(message.channel, discord.DMChannel) or msg_guild is None
